@@ -1,0 +1,106 @@
+El problema que estás experimentando tiene dos causas principales:
+
+Código PHP comentado incorrectamente para la portada: La sección de código PHP que intenta mostrar la imagen de la portada está comentada utilizando el comentario de HTML en lugar del comentario de PHP `/* ... */` o `// ...` (o simplemente no envolver los bloques de PHP en los comentarios). **El contenido dentro de es ignorado por PHP, pero es enviado al navegador como texto plano**, lo que provoca que se muestre el texto confuso y repetitivo que mencionas (getCategoria_id()==2) { ?>, etc.).
+
+Falta de la celda <td> de la portada: Dentro del foreach, has comentado todo el código que debería generar la celda <td> de la portada y, más tarde, la columna donde debería ir la portada está vacía porque eliminaste la línea <th><?=$p->getPortada() ?></th>.
+
+Solución y Código Corregido 🛠️
+Para corregir el error, necesitas:
+
+Descomentar y reestructurar la lógica de PHP para mostrar la portada.
+
+Usar la estructura <td> para la celda de la tabla.
+
+Ajustar la ruta de la imagen si es necesario (asumo que tu lógica de ruta es correcta según el categoria_id).
+
+Aquí tienes el código de la vista admin_juegos.php corregido:
+
+PHP
+
+<?php 
+
+$productos = (new Producto())->lista_completa();
+
+//clase productos instanciado de la clase producto en el  
+// archivo producto.php
+
+?>
+
+<div class="row my-5">
+    <h1 class="text-center mb-5 fw-bold">Administración de RetroJuegos</h1>
+    
+    <div class="row mb-5 d-flex align-items-center">
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Consola</th>
+                    <th scope="col">Portada</th> <th scope="col">Título</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Publicación</th>
+                    <th scope="col">Puntuación</th>
+                    <th scope="col">Características</th>
+                    <th scope="col">Acciones</th> </tr>
+            </thead>
+            <tbody>
+                <?php foreach($productos as $p){  ?>
+                    <tr>
+                        <th scope="row"> <?= $p->getId() ?> </th>
+                        <td><?= $p->getConsola() ?> </td>
+
+                        <td>
+                            <?php 
+                                $ruta_base = '/../../img/';
+                                $ruta_categoria = '';
+                                
+                                // Determinar la subcarpeta basada en la categoría
+                                if ($p->getCategoria_id() == 1) { 
+                                    $ruta_categoria = 'accion/';
+                                } elseif ($p->getCategoria_id() == 2) {
+                                    $ruta_categoria = 'pelea/';
+                                } elseif ($p->getCategoria_id() == 3) {
+                                    $ruta_categoria = 'aventura/';
+                                } else {
+                                    $ruta_categoria = 'default/'; // O alguna ruta por defecto
+                                }
+                            ?>
+                            <img src="<?= $ruta_base . $ruta_categoria . $p->getPortada() ?>" 
+                                 alt="<?= $p->getTitulo() ?>" 
+                                 class="img-fluid rounded" 
+                                 style="max-width: 100px; height: auto;">
+                        </td>
+
+                        <td><?= $p->getTitulo() ?> </td>
+                        <td><?= $p->getNombreCategoria() ?> </td>
+                        <td><?= $p->getPublicacion() ?> </td>
+                        <td><?= $p->getPuntuacion() ?> </td>
+                        <td><?= $p->getBajada() ?> </td>
+                        <td>
+                            <a href="index.php?sec=edit_juegos&id=<?= $p->getId() ?>" class="btn btn-sm btn-warning mb-1">Editar</a>
+                            <a href="index.php?sec=delete_juegos&id=<?= $p->getId() ?>" class="btn btn-sm btn-danger">Borrar</a>
+                        </td>
+                    </tr>
+                <?php } ?>          
+            </tbody>
+        </table>
+        
+        <a href="index.php?sec=add_juegos" class="btn btn-primary mt-5">Cargar Nuevos Juegos</a>
+
+    </div>
+</div>
+Explicación de los Errores 🐞
+1. El Texto Confuso: Comentario de HTML en Bloques PHP
+El problema de que aparezca el texto repetitivo (getCategoria_id()==2) { ?>...) se debe a que comentaste los bloques de PHP usando comentarios de HTML:
+
+Comportamiento de PHP: El intérprete de PHP solo procesa el código dentro de las etiquetas <?php ... ?>.
+
+Comportamiento de HTML: Todo lo que esté dentro de `` es un comentario para el navegador, pero PHP lo trata como texto normal que debe ser impreso.
+
+El Error: Al estar el código PHP dentro del comentario HTML, el navegador recibe el texto del código PHP sin procesar, y lo intenta renderizar. Los bloques internos <?php ... ?> se procesan, pero las partes fuera, como elseif ($p->getCategoria_id()==2) { ?>, se imprimen como texto. El primer <?php queda dentro del ``, haciendo que el código restante (que no se imprimió por estar en etiquetas PHP) se "escape" y aparezca en la vista.
+
+La Solución: Usa comentarios de PHP (// o /* */) cuando quieras desactivar código PHP, o simplemente bórralo si ya no lo necesitas. En la versión corregida, lo reescribí de forma funcional.
+
+2. La Foto no se Ve: Columna Vacía
+En el código original, la columna de la tabla para la portada tenía este encabezado:
+
+HTML
